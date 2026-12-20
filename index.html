@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6-р ангийн Мэдээллийн технологи — Интерактив шалгалт</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .option-label {
+            transition: all 0.15s ease-in-out;
+        }
+        .option-input:checked + .option-label {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block">6-р анги · Мэдээллийн технологи</span>
+                <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Нэгж хичээлүүдийн интерактив шалгалт</h1>
+            </div>
+            
+            <!-- Progress & Score Pill -->
+            <div class="flex items-center gap-3">
+                <div class="text-right">
+                    <div class="text-xs text-slate-500 font-medium">Гүйцэтгэл</div>
+                    <div id="progress-text" class="text-sm font-bold text-slate-800">0 / 36</div>
+                </div>
+                <div class="w-24 sm:w-32 bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8 space-y-8">
+
+        <!-- Student Info & Filter Card -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <!-- Google Sheets Connection Bar -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span id="gs-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 flex-shrink-0"></span>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800">Google Sheets Холболт</div>
+                        <div id="gs-status-text" class="text-[11px] text-slate-500">Тохиргоо хийгдээгүй (Гараар бичих горим)</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="syncStudentsFromSheet()" id="btn-sync-students" class="hidden px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                        ↻ Жагсаалт шинэчлэх
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label for="student-class" class="block text-xs font-semibold text-slate-600 mb-1">1. Анги, бүлэг</label>
+                    <div id="class-input-wrapper">
+                        <input type="text" id="student-class" placeholder="Жишээ: 6а" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="student-name" class="block text-xs font-semibold text-slate-600 mb-1">2. Сурагчийн нэр</label>
+                    <div id="name-input-wrapper">
+                        <input type="text" id="student-name" placeholder="Нэрээ бичнэ үү..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="chapter-filter" class="block text-xs font-semibold text-slate-600 mb-1">Бүлгээр шүүх</label>
+                    <select id="chapter-filter" onchange="filterQuestions()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="all">Бүх даалгавар (36 асуулт / 58 оноо)</option>
+                        <option value="ch1">I Бүлэг: Мэдээлэл, объект, загвар (1–20)</option>
+                        <option value="ch2">II Бүлэг: Компьютер ба ажлын орчин (21–36)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Score Summary Banner (Hidden until submitted) -->
+            <div id="result-banner" class="hidden rounded-xl p-4 sm:p-5 border transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span id="result-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase">Үнэлгээ</span>
+                            <span id="sheet-sync-badge" class="hidden inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">✓ Sheet рүү илгээгдлээ</span>
+                        </div>
+                        <h2 id="result-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Таны үр дүн</h2>
+                        <p id="result-subtitle" class="text-sm text-slate-600 mt-0.5"></p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-white/80 px-4 py-3 rounded-xl border border-slate-200/80">
+                        <div class="text-center">
+                            <div class="text-xs text-slate-500 font-medium">Нийт оноо</div>
+                            <div id="score-fraction" class="text-xl font-black text-blue-600">0 / 0</div>
+                        </div>
+                        <div class="h-8 w-px bg-slate-200"></div>
+                        <div class="text-center">
+                            <div class="text-xs text-slate-500 font-medium">Гүйцэтгэл</div>
+                            <div id="score-percent" class="text-xl font-black text-slate-800">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Questions Container -->
+        <div id="questions-container" class="space-y-6">
+            <!-- Rendered dynamically via JS -->
+        </div>
+
+        <!-- Action Buttons -->
+        <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <button type="button" onclick="resetExam()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 active:scale-[0.99] transition">
+                Дахин эхлүүлэх
+            </button>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="gradeExam()" class="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-md shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.99] transition">
+                    Шалгалт дуусгах & Дүгнэх
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Modal Notification (Replaces alert/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900">Мэдэгдэл</h3>
+            <p id="modal-body" class="text-sm text-slate-600 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="modal-cancel-btn" type="button" onclick="closeModal()" class="hidden px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100">Болих</button>
+                <button id="modal-confirm-btn" type="button" onclick="closeModal()" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Ойлголоо</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+        6-р анги · Мэдээллийн технологи — Интерактив цахим шалгалтын систем
+    </footer>
+
+    <script>
+        // Google Sheets Direct Connection URL
+        const sheetWebAppUrl = 'https://script.google.com/macros/s/AKfycbxzxBMhDjt2PC1Rpi6kXI7XKW0Kg2gRTN6bDAOoKBguClk5PpW-v4U9lu6sOct0pVDH-Q/exec';
+        let studentRoster = []; // [{ className: '6а', fullName: 'Бат' }, ...]
+
+        // All 36 Questions Data (Original 21, 22, 23, 24, 28 removed)
+        const questionsData = [
+            // ================= CHAPTER 1 =================
+            {
+                id: 1,
+                chapter: 'ch1',
+                chapterTitle: 'I БҮЛЭГ. МЭДЭЭЛЭЛ, ОБЪЕКТ, ЗАГВАР',
+                type: 'mcq',
+                text: 'Зорилготой, баримт нотолгоонд суурилан боловсруулсан үнэн зөв өгөгдлийг юу гэж нэрлэх вэ?',
+                options: ['А. Мэдээ', 'Б. Мэдээлэл', 'В. Тэмдэгт', 'Г. Дохио'],
+                correct: 1,
+                explanation: 'Зорилготой, баримт нотолгоонд суурилан боловсруулсан өгөгдлийг мэдээлэл гэнэ.'
+            },
+            {
+                id: 2,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Хүрээлэн буй орчноос хүлээн авч байгаа гэрэл, дуу авиа, үнэр зэрэг түүхий өгөгдлийг юу гэх вэ?',
+                options: ['А. Мэдээ', 'Б. Мэдээлэл', 'В. Мэдлэг', 'Г. Ном'],
+                correct: 0,
+                explanation: 'Хүрээлэн буй орчноос мэдрэхүйн эрхтнээр хүлээн авч буй анхдагч түүхий өгөгдлийг мэдээ гэнэ.'
+            },
+            {
+                id: 3,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: '«Өнгөрсөн 7 хоногт Төв аймгийн нутгийн баруун хэсгээр салхи секундэд 24–40 метр хүрэв.» гэсэн мэдээлэл ямар хэлбэрээр дүрслэгдсэн бэ?',
+                options: ['А. Тоон мэдээлэл', 'Б. Бичвэр мэдээлэл', 'В. Бичвэр болон тоон мэдээлэл (холимог)', 'Г. Зурган мэдээлэл'],
+                correct: 2,
+                explanation: 'Үсэг бичвэр болон тоон утга (7, 24–40) хосолсон тул бичвэр болон тоон мэдээлэл болно.'
+            },
+            {
+                id: 4,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Дараах объектуудаас аль нь «Үйл явц, байгалийн үзэгдлийн объект»-од хамаарах вэ?',
+                options: ['А. Хөхөө шувуу', 'Б. Бороо орох', 'В. Буйдан сандал', 'Г. «Миний нутаг» шүлэг'],
+                correct: 1,
+                explanation: 'Бороо орох нь байгаль дээр өрнөж буй үзэгдэл, үйл явцын объект юм.'
+            },
+            {
+                id: 5,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Объектын шинж чанар, тоон болон чанарын үзүүлэлтүүдийг илэрхийлсэн хэмжигдэхүүнийг юу гэж нэрлэдэг вэ?',
+                options: ['А. Параметр', 'Б. Орчин', 'В. Үйлдэл', 'Г. Загвар'],
+                correct: 0,
+                explanation: 'Объектын шинж чанар, үзүүлэлтийг параметр гэж нэрлэдэг.'
+            },
+            {
+                id: 6,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Объектын тухай мэдээллийг цуглуулж, түүнд тулгуурлан түүний шинж чанарыг тусган дүрсэлснийг юу гэх вэ?',
+                options: ['А. Хувилбар', 'Б. Загвар', 'В. Дуураймал', 'Г. Тэмдэглэл'],
+                correct: 1,
+                explanation: 'Бодит объектын гол шинж чанарыг тусган дүрсэлсэн хувилбарыг загвар гэнэ.'
+            },
+            {
+                id: 7,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Ангийн сурагчдын дүнгийн хүснэгт, цаг агаарын мэдээний хүснэгт нь ямар загварт хамаарах вэ?',
+                options: ['А. Материаллаг загвар', 'Б. Оюуны загвар', 'В. Мэдээллэн загвар', 'Г. Бодит загвар'],
+                correct: 2,
+                explanation: 'Хүснэгт, зураг, схем, бичвэрээр илэрхийлсэн загвар нь мэдээллэн загвар юм.'
+            },
+            {
+                id: 8,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Бодит объектыг дуурайлган хийсэн загварыг ямар загвар гэх вэ?',
+                options: ['А. Материаллаг загвар', 'Б. Мэдээллэн загвар'],
+                correct: 0,
+                explanation: 'Бодит объектыг биет байдлаар дуурайлган хийсэн загварыг материаллаг загвар гэнэ.'
+            },
+            {
+                id: 9,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Сурагч өнгийн цаасаар цагаан баавгай (оригами) нугалж бүтээжээ. Энэ нь цагаан баавгай объектын ямар загвар болох вэ?',
+                options: [
+                    'А. Объектыг дуурайлган хийсэн материаллаг загвар',
+                    'Б. Объектыг дуурайлган хийсэн мэдээллэн загвар',
+                    'В. Объектыг зургаар илэрхийлсэн мэдээллэн загвар',
+                    'Г. Объектыг дүрсээр илэрхийлсэн материаллаг загвар'
+                ],
+                correct: 0,
+                explanation: 'Цаасаар нугалж хийсэн биет бүтээл нь материаллаг загвар юм.'
+            },
+            {
+                id: 10,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Монгол хэлний цагаан толгойн «М, Л, Н, Г, Р, Б, В» үсгүүдийн бүлэг объект ямар бүлэг объект вэ?',
+                options: ['А. Заримдаг гийгүүлэгчийн бүлэг', 'Б. Эгшигт гийгүүлэгчийн бүлэг', 'В. Үсгүүдийн дарааллын бүлэг', 'Г. Үсгүүдийн санамсаргүй бүлэг'],
+                correct: 1,
+                explanation: 'М, Л, Н, Г, Р, Б, В нь монгол хэлний 7 эгшигт гийгүүлэгчийн бүлэг юм.'
+            },
+            {
+                id: 11,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: '«Тэгш тоо» гэсэн бүлэг объектод аль объект багтахгүй вэ?',
+                options: ['А. 302', 'Б. 18', 'В. 411', 'Г. 98'],
+                correct: 2,
+                explanation: '411 нь 2-т хуваагддаггүй сондгой тоо тул тэгш тооны бүлэгт багтахгүй.'
+            },
+            {
+                id: 12,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Аливаа нэг шинж чанар, утга, үйлдэл, орчноороо адил объектуудыг ямар объект гэх вэ?',
+                options: ['А. Адил объект', 'Б. Ижил объект', 'В. Бүлэг объект'],
+                correct: 2,
+                explanation: 'Ижил шинж чанар, үйлдэл, орчноороо нэгдсэн объектуудыг бүлэг объект гэнэ.'
+            },
+            {
+                id: 13,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Хүний ухамсарт үйл ажиллагааны үр дүнд бий болсон объектыг сонгоно уу.',
+                options: ['А. Салхи салхилах', 'Б. Монгол гэрийн бүртгэлийн хүснэгт', 'В. Говийн элсэн манхан', 'Г. Хүрэн баавгай'],
+                correct: 1,
+                explanation: 'Бүртгэлийн хүснэгтийг хүн оюун ухаан, ухамсарт үйл ажиллагаагаараа зохиож бүтээдэг.'
+            },
+            {
+                id: 14,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Чингүүн секундэд компьютерын гарын 2 товчлуур дардаг бол цаасан дээр бичсэн «Мазаалай» гэдэг үгийг компьютерт хэдэн секундэд дамжуулж чадах вэ? (Мазаалай 8 үсэгтэй)',
+                options: ['А. 2 секунд', 'Б. 4 секунд', 'В. 8 секунд', 'Г. 16 секунд'],
+                correct: 1,
+                explanation: '8 үсэг ÷ 2 товчлуур/секунд = 4 секунд.'
+            },
+            {
+                id: 15,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: '«Бяцхан хүмүүс» загварчлалаар бодисын ямар төлөв, үзэгдлийг загварчилсан бэ?',
+                options: ['А. Ус, мөс, тос', 'Б. Хатуу, шингэн, хий', 'В. Давс, хүчил, ус', 'Г. Уурших, хайлах, хөөрөх'],
+                correct: 1,
+                explanation: 'Сурах бичигт бодисын хатуу, шингэн, хийн төлөвийг бяцхан хүмүүсээр загварчилсан байдаг.'
+            },
+            {
+                id: 16,
+                chapter: 'ch1',
+                type: 'mcq',
+                text: 'Улс орнуудад амьдарч буй цагаан баавгайн тоог үзүүлжээ: Канад: 16,000 | Орос: 5,000 | Норвеги: 3,000 | АНУ: 2,500 | Гренланд: 2,500. Аль дүгнэлт зөв бэ?',
+                options: [
+                    'А. Канад улсад хамгийн олон буюу нийт цагаан баавгайн 80% нь амьдарч байна.',
+                    'Б. АНУ болон Гренланд улсад амьдарч буй цагаан баавгайн тоо Орос улсынхаас их байна.',
+                    'В. Гренланд улсад амьдарч буй цагаан баавгайн нийт тоо Орос улсынхаас 2 дахин бага байна.',
+                    'Г. Норвеги улсад нийт цагаан баавгайн 40% нь амьдарч байна.'
+                ],
+                correct: 2,
+                explanation: 'Орост 5,000, Гренландад 2,500 баавгай байгаа нь яг 2 дахин бага байна.'
+            },
+            {
+                id: 17,
+                chapter: 'ch1',
+                type: 'match',
+                text: 'Цагаан баавгай объектын шинж чанар, үзүүлэлтийг утгатай нь зөв харгалзуулна уу.',
+                items: [
+                    { label: '1. Объектын нэр', correct: 'В' },
+                    { label: '2. Объектын тоон үзүүлэлт', correct: 'А' },
+                    { label: '3. Объектын чанарын үзүүлэлт', correct: 'Д' },
+                    { label: '4. Объектын үйлдэл', correct: 'Б' },
+                    { label: '5. Объектын орчин', correct: 'Г' }
+                ],
+                choices: [
+                    { code: 'А', text: 'Эрэгчин: 400–600 кг жинтэй, 2.4–3 метр урттай.' },
+                    { code: 'Б', text: 'Ус уухгүйгээр хоолноос шингэнээ нөхдөг.' },
+                    { code: 'В', text: 'Цагаан баавгай' },
+                    { code: 'Г', text: 'Хойд туйлын мөстэй, цастай бүс нутаг' },
+                    { code: 'Д', text: 'Үс нь өнгөгүй, гэрлийг сарниулж цагаан харагддаг.' }
+                ],
+                explanation: '1-В (Нэр), 2-А (Тоон), 3-Д (Чанарын), 4-Б (Үйлдэл), 5-Г (Орчин).'
+            },
+            {
+                id: 18,
+                chapter: 'ch1',
+                type: 'match',
+                text: 'Мазаалай объектын үзүүлэлтүүдийг зөв харгалзуулна уу.',
+                items: [
+                    { label: '1. Объектын нэр', correct: 'Д' },
+                    { label: '2. Объектын тоон үзүүлэлт', correct: 'В' },
+                    { label: '3. Объектын чанарын үзүүлэлт', correct: 'Г' },
+                    { label: '4. Объектын үйлдэл', correct: 'А' },
+                    { label: '5. Объектын орчин', correct: 'Б' }
+                ],
+                choices: [
+                    { code: 'А', text: 'Идэх, ичээлэх' },
+                    { code: 'Б', text: 'Говь цөл, агуй, задгай газар' },
+                    { code: 'В', text: 'Биеийн урт, жин' },
+                    { code: 'Г', text: 'Өнгө зүс, хөдөлгөөн, хурд' },
+                    { code: 'Д', text: 'Мазаалай' }
+                ],
+                explanation: '1-Д (Мазаалай), 2-В (Биеийн урт, жин), 3-Г (Өнгө зүс, хурд), 4-А (Идэх, ичээлэх), 5-Б (Говь цөл).'
+            },
+            {
+                id: 19,
+                chapter: 'ch1',
+                type: 'match',
+                text: 'Ойлголтуудыг тодорхойлолттой нь зөв харгалзуулна уу.',
+                items: [
+                    { label: '1. Объект гэж юу вэ?', correct: 'Б' },
+                    { label: '2. Бүлэг объект гэж юу вэ?', correct: 'А' },
+                    { label: '3. Объектын нэр гэж юу вэ?', correct: 'В' }
+                ],
+                choices: [
+                    { code: 'А', text: 'Аливаа нэг шинж чанар, утга, үйлдэл, орчноороо адил объектуудыг хэлнэ.' },
+                    { code: 'Б', text: 'Биднийг хүрээлэн байгаа орчны нэгэн цогц байдлаар үзэгдэх хэсэг, үйл явц, хүний бүтээсэн зүйл.' },
+                    { code: 'В', text: 'Аливаа объектод оноосон үгийг хэлнэ.' }
+                ],
+                explanation: '1-Б, 2-А, 3-В.'
+            },
+            {
+                id: 20,
+                chapter: 'ch1',
+                type: 'match',
+                text: 'Дараах 4 жишээг «Мэдээ» ба «Мэдээлэл»-ээр нь зөв ангилна уу.',
+                items: [
+                    { label: '3 кг усан үзэм 30,000 төгрөг', correct: 'Мэдээ' },
+                    { label: '7 × 8 = 56', correct: 'Мэдээ' },
+                    { label: 'Цаг агаарын мэдээ', correct: 'Мэдээлэл' },
+                    { label: 'Сагсан бөмбөгийн удирдамж', correct: 'Мэдээлэл' }
+                ],
+                choices: [
+                    { code: 'Мэдээ', text: 'Анхдагч баримт, тоо, өгөгдөл' },
+                    { code: 'Мэдээлэл', text: 'Боловсруулсан, утга агуулгатай цогц мэдээлэл' }
+                ],
+                explanation: 'Тоо баримт нь Мэдээ; боловсруулж цэгцэлсэн заавар, тайлан нь Мэдээлэл болно.'
+            },
+
+            // ================= CHAPTER 2 =================
+            {
+                id: 21,
+                chapter: 'ch2',
+                chapterTitle: 'II БҮЛЭГ. КОМПЬЮТЕР БА АЖЛЫН ОРЧИН',
+                type: 'mcq',
+                text: 'Компьютерийн үндсэн бүрдэл хэсгүүдэд юу юу орох вэ?',
+                options: [
+                    'А. Дэлгэц, гар, хулгана',
+                    'Б. Дэлгэц, гар, хулгана, системийн блок',
+                    'В. Дэлгэц, гар, хулгана, системийн блок, чанга яригч'
+                ],
+                correct: 1,
+                explanation: 'Суурин компьютерийн 4 үндсэн бүрдэл хэсэг нь: Дэлгэц, гар, хулгана, системийн блок юм.'
+            },
+            {
+                id: 22,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Компьютерийг асаах товчлуурыг юу гэж нэрлэдэг вэ?',
+                options: ['А. Start', 'Б. Power', 'В. Shut down'],
+                correct: 1,
+                explanation: 'Компьютерийг асаах товчлуурыг Power гэнэ.'
+            },
+            {
+                id: 23,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Компьютер унтраах зөв дарааллыг сонгоорой.',
+                options: ['А. Start – Shut down', 'Б. Start – Restart', 'В. Start – Sleep'],
+                correct: 0,
+                explanation: 'Компьютерийг бүрэн унтраахдаа Start цэснээс Shut down командыг сонгоно.'
+            },
+            {
+                id: 24,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Windows-ийн дэлгэцийн доод хэсэгт орших Start цэс байрлах мөрийг юу гэж нэрлэдэг вэ?',
+                options: ['А. Taskbar', 'Б. Start', 'В. Toolbar'],
+                correct: 0,
+                explanation: 'Дэлгэцийн доод хэсэгт байрлах зурвас мөрийг Taskbar (ажлын мөр) гэнэ.'
+            },
+            {
+                id: 25,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Taskbar мөрөнд юу байрлах вэ?',
+                options: ['А. Ажлын цонх', 'Б. Он сар өдөр, программууд', 'В. Ажлын орчин'],
+                correct: 1,
+                explanation: 'Taskbar мөрөнд Start цэс, нээлттэй программууд, хэлний сонголт болон он сар өдөр, цаг байрлана.'
+            },
+            {
+                id: 26,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Компьютерын гар дээр ажиллахдаа хоёр гарын долоовор хурууг товгор зураастай аль хоёр товчлуур дээр хамгийн түрүүнд байрлуулах ёстой вэ? (Монгол гарын байрлал)',
+                options: ['А. А ба О үсэг', 'Б. О ба Ы үсэг', 'В. Б ба Ө үсэг', 'Г. Г ба Ш үсэг'],
+                correct: 0,
+                explanation: 'Монгол гарын байрлалд А (F) болон О (J) товчлуур дээр товгор зураас байдаг.'
+            },
+            {
+                id: 27,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Видео бичлэг үзэхэд, дуу авиаг сонсоход ............ ашиглана. Энэ нь .................... төхөөрөмж юм. .................... нь үсэг, тоо, бусад тэмдэгт бүхий товчлууртай мэдээллийг ................ төхөөрөмж юм.',
+                options: [
+                    'А. Чанга яригч, гаралтын, гар, оруулах',
+                    'Б. Чанга яригч, оруулах, гар, гаралтын',
+                    'В. Чанга яригч, гар, оролтын, гаралтын'
+                ],
+                correct: 0,
+                explanation: 'Чанга яригч нь гаралтын төхөөрөмж, харин гар нь мэдээлэл оруулах төхөөрөмж юм.'
+            },
+            {
+                id: 28,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: '.............. нь мэдээллийг оруулах, дэлгэц дээрх заагчийг удирдах төхөөрөмж юм. Фото зураг хэвлэхэд ................ -г хэрэглэдэг. Энэ нь ............. төхөөрөмж юм.',
+                options: [
+                    'А. Хулгана, принтер, гаралтын',
+                    'Б. Принтер, хулгана, гаралтын',
+                    'В. Хулгана, гаралт, принтер'
+                ],
+                correct: 0,
+                explanation: 'Хулгана заагчийг удирдана; принтер нь цаасан дээр хэвлэн гаргадаг гаралтын төхөөрөмж.'
+            },
+            {
+                id: 29,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Компьютер дээр цогцолборыг хэрхэн бичдэг вэ?',
+                options: ['А. Мөрийн эхнээс бичнэ.', 'Б. Догол мөрнөөс эхэлж бичнэ.', 'В. Бүх бичвэр цогцолбор болно.'],
+                correct: 1,
+                explanation: 'Шинэ цогцолборыг үргэлж догол мөрнөөс эхэлж бичдэг.'
+            },
+            {
+                id: 30,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Бичвэрийг догол мөрнөөс эхлэх бол гарын ...................... товчлуурыг дарна.',
+                options: ['А. Tab', 'Б. Enter', 'В. Caps Lock'],
+                correct: 0,
+                explanation: 'Tab товчлуур нь мөрийн эхэнд догол мөр үүсгэх үүрэгтэй.'
+            },
+            {
+                id: 31,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Компьютерт бичвэр бичихдээ анхаарах зүйлийг сонгоорой.',
+                options: [
+                    'А. Үг бүрийн дараа хоёр сул зай авна.',
+                    'Б. Өгүүлбэрийн дараа заавал цэг тавьж, зай авна.',
+                    'В. Хаалт, хашилт нээгээд зай авч бичнэ.'
+                ],
+                correct: 1,
+                explanation: 'Цэг таслалын тэмдгийн өмнө зай авахгүй, харин дараа нь 1 сул зай авч бичнэ.'
+            },
+            {
+                id: 32,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Компьютерийн ард зөв суухдаа нүд дэлгэцтэй харьцах тохиромжтой зай хэдэн см байх ёстой вэ?',
+                options: ['А. 50 – 70 см', 'Б. 80 см', 'В. 40 – 50 см'],
+                correct: 0,
+                explanation: 'Нүд болон дэлгэц хоорондын зай 50–70 см байх нь эрүүл мэндэд тохиромжтой.'
+            },
+            {
+                id: 33,
+                chapter: 'ch2',
+                type: 'mcq',
+                text: 'Windows үйлдлийн системийн стандарт хавтаснуудаас Downloads болон Music хавтас ямар зориулалттай вэ?',
+                options: [
+                    'А. Downloads — Татсан файл хадгалах; Music — Хөгжим, аудио хадгалах',
+                    'Б. Downloads — Хөгжим, аудио хадгалах; Music — Видео, кино хадгалах',
+                    'В. Downloads — Бичиг баримт хадгалах; Music — Зураг хадгалах'
+                ],
+                correct: 0,
+                explanation: 'Downloads нь интернетээс татсан файлуудыг, Music нь дуу хөгжим, аудио файлуудыг хадгална.'
+            },
+            {
+                id: 34,
+                chapter: 'ch2',
+                type: 'match',
+                text: 'Төхөөрөмжүүдийг зөв ангилалд нь харгалзуулна уу.',
+                items: [
+                    { label: '1. Гар (Keyboard)', correct: 'Оруулах' },
+                    { label: '2. Системийн блок (System unit)', correct: 'Боловсруулах' },
+                    { label: '3. Дэлгэц (Monitor)', correct: 'Гарах' },
+                    { label: '4. Хулгана (Mouse)', correct: 'Оруулах' },
+                    { label: '5. Микрофон (Microphone)', correct: 'Оруулах' },
+                    { label: '6. Чанга яригч (Speaker)', correct: 'Гарах' }
+                ],
+                choices: [
+                    { code: 'Оруулах', text: 'Мэдээлэл оруулах төхөөрөмж' },
+                    { code: 'Гарах', text: 'Мэдээлэл гаргах төхөөрөмж' },
+                    { code: 'Боловсруулах', text: 'Боловсруулах, хадгалах төхөөрөмж' }
+                ],
+                explanation: 'Гар, хулгана, микрофон — Оруулах; Дэлгэц, чанга яригч — Гарах; Системийн блок — Боловсруулах, хадгалах.'
+            },
+            {
+                id: 35,
+                chapter: 'ch2',
+                type: 'match',
+                text: 'Компьютерийн гарын товчлууруудын үүргийг зөв харгалзуулна уу.',
+                items: [
+                    { label: '1. Caps Lock', correct: 'А' },
+                    { label: '2. Backspace', correct: 'Б' },
+                    { label: '3. Delete', correct: 'В' },
+                    { label: '4. Esc', correct: 'Г' },
+                    { label: '5. Enter', correct: 'Д' }
+                ],
+                choices: [
+                    { code: 'А', text: 'Үсгийг байнга ТОМ үсгээр бичих горимд шилжүүлнэ.' },
+                    { code: 'Б', text: 'Курсорын зүүн талын тэмдэгтийг устгах.' },
+                    { code: 'В', text: 'Курсорын баруун талын тэмдэгт болон сонгосон файлыг устгах.' },
+                    { code: 'Г', text: 'Үйлдлийг цуцлах, цонх/программаас гарах.' },
+                    { code: 'Д', text: 'Шинэ мөрөнд шилжих, командыг баталгаажуулах.' }
+                ],
+                explanation: '1-А, 2-Б, 3-В, 4-Г, 5-Д.'
+            },
+            {
+                id: 36,
+                chapter: 'ch2',
+                type: 'match',
+                text: 'Компьютерийн лабораторид аюулгүй ажиллагааны дүрэм зөрчсөнөөс гарах үр дагавар болон хамгаалах аргыг зөв харгалзуулна уу.',
+                items: [
+                    { label: '1. Нүд улайх, ядрах', correct: 'А' },
+                    { label: '2. Нуруу бөгтийх', correct: 'В' },
+                    { label: '3. Шингэн зүйл ууж, хоол идэж болохгүй', correct: 'Б' },
+                    { label: '4. Компьютерийн бүтээлэг, уут ашиглах', correct: 'Г' }
+                ],
+                choices: [
+                    { code: 'А', text: 'Хэт удаан суухаас зайлсхийх, завсарлага авах' },
+                    { code: 'Б', text: 'Компьютерт богино холбоо үүсэж, шатах эрсдэлтэй' },
+                    { code: 'В', text: 'Буруу сууснаас нуруу нугасны өвчтэй болно' },
+                    { code: 'Г', text: 'Компьютерт тоос шороо орохоос хамгаална' }
+                ],
+                explanation: '1-А, 2-В, 3-Б, 4-Г.'
+            }
+        ];
+
+        // Render all questions on load
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            questionsData.forEach(q => {
+                // Chapter Header if present
+                if (q.chapterTitle) {
+                    const chHeader = document.createElement('div');
+                    chHeader.className = `chapter-header-${q.chapter} pt-2`;
+                    chHeader.innerHTML = `
+                        <div class="bg-blue-900 text-white px-5 py-3 rounded-2xl shadow-xs flex items-center justify-between">
+                            <h2 class="text-base sm:text-lg font-bold tracking-tight">${q.chapterTitle}</h2>
+                            <span class="text-xs bg-blue-800 px-2.5 py-1 rounded-lg font-medium">${q.chapter === 'ch1' ? '1–20' : '21–36'}</span>
+                        </div>
+                    `;
+                    container.appendChild(chHeader);
+                }
+
+                const card = document.createElement('div');
+                card.id = `card-q-${q.id}`;
+                card.dataset.chapter = q.chapter;
+                card.className = 'question-card bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs transition-all';
+
+                let bodyHTML = '';
+
+                if (q.type === 'mcq') {
+                    bodyHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">`;
+                    q.options.forEach((opt, idx) => {
+                        bodyHTML += `
+                            <div>
+                                <input type="radio" name="q_${q.id}" id="q_${q.id}_opt_${idx}" value="${idx}" class="option-input sr-only" onchange="updateProgress()">
+                                <label for="q_${q.id}_opt_${idx}" id="label_q_${q.id}_opt_${idx}" class="option-label flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 text-sm text-slate-700">
+                                    <span class="w-4 h-4 rounded-full border border-slate-400 flex-shrink-0 flex items-center justify-center">
+                                        <span class="w-2 h-2 rounded-full bg-blue-600 opacity-0 transition-opacity check-dot"></span>
+                                    </span>
+                                    <span>${opt}</span>
+                                </label>
+                            </div>
+                        `;
+                    });
+                    bodyHTML += `</div>`;
+                } else if (q.type === 'match') {
+                    // Show reference legend if codes have descriptions
+                    bodyHTML += `<div class="mt-3 bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-1.5 text-xs sm:text-sm text-slate-700">`;
+                    q.choices.forEach(c => {
+                        bodyHTML += `<div><span class="font-bold text-blue-700">${c.code}:</span> ${c.text}</div>`;
+                    });
+                    bodyHTML += `</div><div class="mt-4 space-y-2.5">`;
+
+                    q.items.forEach((item, idx) => {
+                        bodyHTML += `
+                            <div id="match_row_${q.id}_${idx}" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white">
+                                <span class="text-sm font-medium text-slate-800">${item.label}</span>
+                                <select id="match_q_${q.id}_${idx}" onchange="updateProgress()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-slate-50 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">-- Сонгох --</option>
+                                    ${q.choices.map(c => `<option value="${c.code}">${c.code}</option>`).join('')}
+                                </select>
+                            </div>
+                        `;
+                    });
+                    bodyHTML += `</div>`;
+                } else if (q.type === 'fill') {
+                    bodyHTML += `<div class="mt-4 space-y-3">`;
+                    q.fields.forEach((f, idx) => {
+                        bodyHTML += `
+                            <div id="fill_row_${q.id}_${idx}" class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5">
+                                <label for="fill_q_${q.id}_${idx}" class="block text-sm font-medium text-slate-800">${f.prompt}</label>
+                                <input type="text" id="fill_q_${q.id}_${idx}" placeholder="${f.placeholder}" oninput="updateProgress()" class="w-full sm:w-80 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        `;
+                    });
+                    bodyHTML += `</div>`;
+                } else if (q.type === 'open') {
+                    bodyHTML += `
+                        <div class="mt-4 space-y-2">
+                            <textarea id="open_q_${q.id}" rows="3" placeholder="Өөрийн хариултыг энд бичнэ үү..." oninput="updateProgress()" class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="selfcheck_q_${q.id}" class="rounded text-blue-600 focus:ring-blue-500" onchange="updateProgress()">
+                                <label for="selfcheck_q_${q.id}" class="text-xs text-slate-600 font-medium">Хариултаа бичсэн (Өөрийн үнэлгээ)</label>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <p class="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
+                            <span class="inline-flex items-center justify-center bg-blue-100 text-blue-800 font-extrabold text-xs px-2.5 py-0.5 rounded-lg mr-1.5">#${q.id}</span>
+                            ${q.text}
+                            <span class="inline-block ml-1.5 text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">(${q.type === 'match' ? q.items.length + ' оноо' : '1 оноо'})</span>
+                        </p>
+                        <span id="status-badge-${q.id}" class="hidden flex-shrink-0 text-xs font-bold px-2.5 py-1 rounded-full"></span>
+                    </div>
+                    ${bodyHTML}
+                    <div id="feedback-q-${q.id}" class="hidden mt-4 p-3.5 rounded-xl text-xs sm:text-sm border"></div>
+                `;
+
+                container.appendChild(card);
+            });
+
+            // Style radio dot when checked
+            document.addEventListener('change', (e) => {
+                if (e.target.classList.contains('option-input')) {
+                    const name = e.target.name;
+                    document.querySelectorAll(`input[name="${name}"]`).forEach(inp => {
+                        const dot = inp.nextElementSibling.querySelector('.check-dot');
+                        if (dot) dot.style.opacity = inp.checked ? '1' : '0';
+                    });
+                }
+            });
+        }
+
+        // Check if a question is answered
+        function isQuestionAnswered(q) {
+            if (q.type === 'mcq') {
+                return !!document.querySelector(`input[name="q_${q.id}"]:checked`);
+            } else if (q.type === 'match') {
+                return q.items.every((_, idx) => document.getElementById(`match_q_${q.id}_${idx}`).value !== '');
+            } else if (q.type === 'fill') {
+                return q.fields.every((_, idx) => document.getElementById(`fill_q_${q.id}_${idx}`).value.trim() !== '');
+            } else if (q.type === 'open') {
+                return document.getElementById(`open_q_${q.id}`).value.trim() !== '' || document.getElementById(`selfcheck_q_${q.id}`).checked;
+            }
+            return false;
+        }
+
+        // Update top progress bar
+        function updateProgress() {
+            const filter = document.getElementById('chapter-filter').value;
+            const visibleQuestions = questionsData.filter(q => filter === 'all' || q.chapter === filter);
+            const answeredCount = visibleQuestions.filter(isQuestionAnswered).length;
+            const totalCount = visibleQuestions.length;
+            const percent = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
+
+            document.getElementById('progress-text').textContent = `${answeredCount} / ${totalCount}`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        // Filter questions by chapter
+        function filterQuestions() {
+            const filter = document.getElementById('chapter-filter').value;
+            document.querySelectorAll('.question-card').forEach(card => {
+                if (filter === 'all' || card.dataset.chapter === filter) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            const ch1Header = document.querySelector('.chapter-header-ch1');
+            const ch2Header = document.querySelector('.chapter-header-ch2');
+            if (ch1Header) ch1Header.style.display = (filter === 'all' || filter === 'ch1') ? 'block' : 'none';
+            if (ch2Header) ch2Header.style.display = (filter === 'all' || filter === 'ch2') ? 'block' : 'none';
+
+            updateProgress();
+        }
+
+        // Grade the entire exam and send per-question scores to Google Sheets
+        function gradeExam() {
+            const filter = document.getElementById('chapter-filter').value;
+            const activeQuestions = questionsData.filter(q => filter === 'all' || q.chapter === filter);
+
+            let earnedPoints = 0;
+            let maxPoints = 0;
+            const questionScores = {}; // Stores score per question: { q1: 1, ..., q17: 5, ... }
+
+            activeQuestions.forEach(q => {
+                if (q.type === 'mcq') {
+                    maxPoints += 1;
+                    const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                    const userVal = selected ? parseInt(selected.value, 10) : -1;
+
+                    if (userVal === q.correct) {
+                        earnedPoints += 1;
+                        questionScores['q' + q.id] = 1;
+                    } else {
+                        questionScores['q' + q.id] = 0;
+                    }
+                } else if (q.type === 'match') {
+                    // Multi-answer question: Each correct item earns 1 point
+                    let subCorrect = 0;
+                    q.items.forEach((item, idx) => {
+                        maxPoints += 1;
+                        const sel = document.getElementById(`match_q_${q.id}_${idx}`);
+                        if (sel.value === item.correct) {
+                            earnedPoints += 1;
+                            subCorrect++;
+                        }
+                    });
+                    questionScores['q' + q.id] = subCorrect;
+                } else if (q.type === 'fill') {
+                    let subCorrect = 0;
+                    q.fields.forEach((f, idx) => {
+                        maxPoints += 1;
+                        const inp = document.getElementById(`fill_q_${q.id}_${idx}`);
+                        const val = inp.value.trim().toLowerCase();
+                        if (f.answers.some(ans => val === ans.toLowerCase())) {
+                            earnedPoints += 1;
+                            subCorrect++;
+                        }
+                    });
+                    questionScores['q' + q.id] = subCorrect;
+                } else if (q.type === 'open') {
+                    maxPoints += 1;
+                    const txt = document.getElementById(`open_q_${q.id}`).value.trim();
+                    const checked = document.getElementById(`selfcheck_q_${q.id}`).checked;
+
+                    if (txt.length > 5 || checked) {
+                        earnedPoints += 1;
+                        questionScores['q' + q.id] = 1;
+                    } else {
+                        questionScores['q' + q.id] = 0;
+                    }
+                }
+            });
+
+            // Display Result Banner (Only total score, percentage & grade)
+            const banner = document.getElementById('result-banner');
+            const pct = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 0;
+            const studentName = document.getElementById('student-name').value.trim() || 'Сурагч';
+            const studentClass = document.getElementById('student-class').value.trim() || 'Тодорхойгүй';
+
+            banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-blue-50', 'border-blue-300', 'bg-amber-50', 'border-amber-300', 'bg-rose-50', 'border-rose-300');
+            
+            let gradeText = '';
+            if (pct >= 90) {
+                banner.classList.add('bg-emerald-50', 'border-emerald-300');
+                gradeText = 'А (Онц сайн)';
+            } else if (pct >= 80) {
+                banner.classList.add('bg-blue-50', 'border-blue-300');
+                gradeText = 'B (Сайн)';
+            } else if (pct >= 70) {
+                banner.classList.add('bg-amber-50', 'border-amber-300');
+                gradeText = 'C (Дунд)';
+            } else if (pct >= 60) {
+                banner.classList.add('bg-amber-50', 'border-amber-300');
+                gradeText = 'D (Хангалттай)';
+            } else {
+                banner.classList.add('bg-rose-50', 'border-rose-300');
+                gradeText = 'F (Дахин давтах шаардлагатай)';
+            }
+
+            document.getElementById('result-badge').textContent = `Үнэлгээ: ${gradeText}`;
+            document.getElementById('result-title').textContent = `${studentClass !== 'Тодорхойгүй' ? studentClass + ' ангийн сурагч ' : ''}${studentName}-ийн шалгалтын дүн`;
+            document.getElementById('result-subtitle').textContent = 'Таны шалгалтын хариу амжилттай дүгнэгдлээ.';
+            document.getElementById('score-fraction').textContent = `${earnedPoints} / ${maxPoints}`;
+            document.getElementById('score-percent').textContent = `${pct}%`;
+
+            // Send results to Google Sheets if connected
+            if (sheetWebAppUrl) {
+                submitScoresToSheet({
+                    className: studentClass,
+                    studentName: studentName,
+                    earnedPoints: earnedPoints,
+                    maxPoints: maxPoints,
+                    percent: pct,
+                    grade: gradeText,
+                    questionScores: questionScores
+                });
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Reset Exam
+        function resetExam() {
+            document.getElementById('result-banner').classList.add('hidden');
+            renderQuestions();
+            filterQuestions();
+            updateProgress();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Custom Modal Helpers
+        function showModal(title, body) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').textContent = body;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ================= GOOGLE SHEETS INTEGRATION =================
+        function updateSheetStatusUI(state, message) {
+            const dot = document.getElementById('gs-status-dot');
+            const txt = document.getElementById('gs-status-text');
+            const syncBtn = document.getElementById('btn-sync-students');
+
+            dot.classList.remove('bg-amber-500', 'bg-emerald-500', 'bg-rose-500', 'animate-pulse');
+            if (state === 'loading') {
+                dot.classList.add('bg-amber-500', 'animate-pulse');
+                syncBtn.classList.remove('hidden');
+            } else if (state === 'connected') {
+                dot.classList.add('bg-emerald-500');
+                syncBtn.classList.remove('hidden');
+            } else if (state === 'error') {
+                dot.classList.add('bg-rose-500');
+                syncBtn.classList.remove('hidden');
+            } else {
+                dot.classList.add('bg-amber-500');
+                syncBtn.classList.add('hidden');
+            }
+            txt.textContent = message;
+        }
+
+        async function syncStudentsFromSheet() {
+            if (!sheetWebAppUrl) return;
+            updateSheetStatusUI('loading', 'Google Sheet-ээс сурагчдын жагсаалтыг татаж байна...');
+
+            try {
+                const response = await fetch(sheetWebAppUrl);
+                const data = await response.json();
+
+                if (data && Array.isArray(data.students) && data.students.length > 0) {
+                    studentRoster = data.students;
+                    updateSheetStatusUI('connected', `Холбогдсон · Нийт ${studentRoster.length} сурагчийн мэдээлэл татагдлаа`);
+                    renderDropdownStudentInputs();
+                } else {
+                    updateSheetStatusUI('error', 'Холбогдсон боловч сурагчийн мэдээлэл олдсонгүй (A: Анги, B: Нэр)');
+                    renderManualStudentInputs();
+                }
+            } catch (err) {
+                console.error('Google Sheet fetch error:', err);
+                updateSheetStatusUI('error', 'Холболтын алдаа! Web App URL болон "Anyone" эрхийг шалгана уу.');
+                renderManualStudentInputs();
+            }
+        }
+
+        function renderManualStudentInputs() {
+            document.getElementById('class-input-wrapper').innerHTML = `
+                <input type="text" id="student-class" placeholder="Жишээ: 6а" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            `;
+            document.getElementById('name-input-wrapper').innerHTML = `
+                <input type="text" id="student-name" placeholder="Нэрээ бичнэ үү..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            `;
+        }
+
+        function renderDropdownStudentInputs() {
+            const uniqueClasses = [...new Set(studentRoster.map(s => s.className))].sort();
+            document.getElementById('class-input-wrapper').innerHTML = `
+                <select id="student-class" onchange="onClassSelectChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">-- Анги сонгох --</option>
+                    ${uniqueClasses.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+            `;
+            document.getElementById('name-input-wrapper').innerHTML = `
+                <select id="student-name" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">-- Эхлээд ангиа сонгоно уу --</option>
+                </select>
+            `;
+        }
+
+        function onClassSelectChange() {
+            const selectedClass = document.getElementById('student-class').value;
+            const nameSelect = document.getElementById('student-name');
+            const filteredStudents = studentRoster.filter(s => s.className === selectedClass);
+
+            if (filteredStudents.length === 0) {
+                nameSelect.innerHTML = `<option value="">-- Эхлээд ангиа сонгоно уу --</option>`;
+            } else {
+                nameSelect.innerHTML = `
+                    <option value="">-- Сурагчийн нэр сонгох --</option>
+                    ${filteredStudents.map(s => `<option value="${s.fullName}">${s.fullName}</option>`).join('')}
+                `;
+            }
+        }
+
+        async function submitScoresToSheet(payload) {
+            const syncBadge = document.getElementById('sheet-sync-badge');
+            syncBadge.classList.remove('hidden', 'bg-emerald-600', 'bg-rose-600');
+            syncBadge.classList.add('bg-amber-600');
+            syncBadge.textContent = '⏳ Google Sheet рүү оноо илгээж байна...';
+
+            try {
+                // Using no-cors mode with text/plain ensures Google Apps Script receives POST body reliably
+                await fetch(sheetWebAppUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                syncBadge.classList.remove('bg-amber-600');
+                syncBadge.classList.add('bg-emerald-600');
+                syncBadge.textContent = '✓ Google Sheet рүү амжилттай бүртгэгдлээ';
+            } catch (err) {
+                console.error('Submit to sheet error:', err);
+                syncBadge.classList.remove('bg-amber-600');
+                syncBadge.classList.add('bg-rose-600');
+                syncBadge.textContent = '⚠ Sheet рүү илгээхэд алдаа гарлаа';
+            }
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            renderQuestions();
+            updateProgress();
+            if (sheetWebAppUrl) {
+                syncStudentsFromSheet();
+            }
+        };
+    </script>
+</body>
+</html>
